@@ -5,7 +5,9 @@ diesel::table! {
         id -> Integer,
         title -> Text,
         category -> Text,
-        link -> Text,
+        url -> Text,
         difficulty -> Integer,
+        inserted_at -> Text,
+        updated_at -> Text,
     }
 }
