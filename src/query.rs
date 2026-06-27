@@ -18,7 +18,7 @@ pub fn insert_new_problem(
     url_: &str,
     difficulty_: i32,
 ) -> Result<(), diesel::result::Error> {
-    let now = chrono::Utc::now().date_naive().to_string();
+    let now = chrono::Utc::now().naive_utc().to_string();
     insert_into(problems)
         .values((
             title.eq(title_),
@@ -37,7 +37,7 @@ pub fn find_best_problem(
 ) -> Result<Vec<(i32, String, String, i32)>, diesel::result::Error> {
     let problem = problems
         .select((id, title, url, difficulty))
-        .order((difficulty.desc(), updated_at.desc()))
+        .order((difficulty.desc(), updated_at.asc()))
         .limit(1)
         .load::<(i32, String, String, i32)>(conn);
 
@@ -48,7 +48,7 @@ pub fn find_best_problem(
 pub fn get_problems_done_today(conn: &mut SqliteConnection) -> Result<i64, diesel::result::Error> {
     let today: String = chrono::Utc::now().date_naive().to_string();
     let amount: i64 = problems
-        .filter(updated_at.eq(today))
+        .filter(updated_at.like(format!("{}",today)))
         .count()
         .get_result(conn)?;
     Ok(amount)
@@ -60,7 +60,7 @@ pub fn update_completed_problem(
     new_difficulty: i32,
     conn: &mut SqliteConnection,
 ) -> Result<(), diesel::result::Error> {
-    let today: String = chrono::Utc::now().date_naive().to_string();
+    let today: String = chrono::Utc::now().naive_utc().to_string();
 
     diesel::update(problems)
         .filter(id.eq(search_id))
