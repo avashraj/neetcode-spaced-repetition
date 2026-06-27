@@ -4,7 +4,6 @@ diesel::table! {
     problems (id) {
         id -> Integer,
         title -> Text,
-        category -> Text,
         url -> Text,
         difficulty -> Integer,
         inserted_at -> Text,

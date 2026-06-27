@@ -1,69 +1,115 @@
+mod query;
 mod schema;
-use chrono;
-use diesel::insert_into;
+
 use diesel::prelude::*;
-use schema::problems::dsl::*;
+use eframe::egui;
 
-pub fn establish_connection() -> SqliteConnection {
-    let db_url = "sqlite.db";
-    SqliteConnection::establish(&db_url)
-        .unwrap_or_else(|_| panic!("Error Connecting to {}", db_url))
+fn main() -> eframe::Result {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default().with_inner_size([400.0, 400.0]),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "Daily Neetcode!",
+        options,
+        Box::new(|_cc| Ok(Box::<MyApp>::default())),
+    )
 }
 
-fn insert(
-    conn: &mut SqliteConnection,
-    title_: &str,
-    category_: &str,
-    url_: &str,
-    difficulty_: i32,
-) -> Result<(), diesel::result::Error> {
-    let now = chrono::Utc::now().to_rfc3339();
-    insert_into(problems)
-        .values((
-            title.eq(title_),
-            category.eq(category_),
-            url.eq(url_),
-            difficulty.eq(difficulty_),
-            inserted_at.eq(&now),
-            updated_at.eq(&now),
-        ))
-        .execute(conn)?;
-    Ok(())
+#[derive(PartialEq)]
+enum Screen {
+    Home,
+    Add,
+    Get,
 }
 
-fn find_best_problem(
-    conn: &mut SqliteConnection,
-) -> Result<Vec<(i32, String, String, String, i32)>, diesel::result::Error> {
-    let problem = problems
-        .select((id, title, category, url, difficulty))
-        .order(difficulty.desc())
-        .order(updated_at.desc())
-        .limit(1)
-        .load::<(i32, String, String, String, i32)>(conn);
-
-    return problem;
+struct MyApp {
+    screen: Screen,
+    title: String,
+    url: String,
+    difficulty: i32,
+    conn: SqliteConnection,
+    best: Option<(i32, String, String, i32)>,
 }
 
-fn main() {
-    println!("hello puter");
+impl Default for MyApp {
+    fn default() -> Self {
+        Self {
+            screen: Screen::Home,
+            title: String::new(),
+            url: String::new(),
+            difficulty: 1,
+            conn: query::establish_connection(),
+            best: None,
+        }
+    }
+}
 
-    let conn = &mut establish_connection();
+impl eframe::App for MyApp {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        egui::CentralPanel::default().show(ui, |ui| match &self.screen {
+            Screen::Home => {
+                if ui.button("Add Problem").clicked() {
+                    self.screen = Screen::Add
+                }
+                if ui.button("Get Problem").clicked() {
+                    self.screen = Screen::Get
+                }
+            }
+            Screen::Add => {
+                ui.label("Add a new problem");
+                if ui.button("Back").clicked() {
+                    self.screen = Screen::Home
+                }
+                ui.label("Title:");
+                ui.text_edit_singleline(&mut self.title);
 
-    let title_ = "Two Sum";
-    let category_ = "Array";
-    let url_ = "https://neetcode.io/problems/two-integer-sum/question?list=blind75";
-    let difficulty_ = 1;
+                ui.label("URL:");
+                ui.text_edit_singleline(&mut self.url);
 
-    insert(conn, &title_, &category_, &url_, difficulty_);
-    let best = find_best_problem(conn);
-    assert_eq!(
-        best.unwrap(),
-        vec![(
-            1,
-            "Two Sum".to_string(),
-            "Array".to_string(),
-            "https://neetcode.io/problems/two-integer-sum/question?list=blind75".to_string(),
-            1
-        )]
-    );
+                ui.add(egui::Slider::new(&mut self.difficulty, 1..=4).text("Difficulty"));
+
+                if ui.button("Save").clicked() {
+                    let result = query::insert_new_problem(
+                        &mut self.conn,
+                        &self.title,
+                        &self.url,
+                        self.difficulty,
+                    );
+
+                    if result.is_ok(){
+                        self.title = String::new();
+                        self.url = String::new();
+                        self.difficulty =  1;
+
+                    }
+                }
+            }
+            Screen::Get => {
+                ui.label("Get a problem");
+                if ui.button("Back").clicked() {
+                    self.screen = Screen::Home;
+                    self.best = None;
+                }
+                if ui.button("Get").clicked() {
+                    if let Ok(rows) = query::find_best_problem(&mut self.conn) {
+                        self.best = rows.into_iter().next();
+                        if let Some((_, _, _, d)) = &self.best {
+                            self.difficulty = *d;
+                        }
+                    }
+                }
+
+                if let Some((id, title, url, _difficulty)) = &self.best{
+                    ui.label(format!("Title: {}", &title));
+                    ui.label(format!("Url: {}", &url));
+                    ui.add(egui::Slider::new(&mut self.difficulty, 1..=4).text("Difficulty"));
+                    if ui.button("Save").clicked(){
+                        let _ = query::update_completed_problem(*id, self.difficulty, &mut self.conn);
+                    }
+                }
+
+            }
+        });
+    }
 }

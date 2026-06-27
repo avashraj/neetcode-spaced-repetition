@@ -7,3 +7,5 @@ edition = "2024"
 chrono = "0.4.45"
 diesel = { version = "2.2.0", features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
 dotenvy = "0.15"
+eframe = "0.35.0"
+egui = "0.35.0"
