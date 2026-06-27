@@ -30,23 +30,30 @@ struct MyApp {
     difficulty: i32,
     conn: SqliteConnection,
     best: Option<(i32, String, String, i32)>,
+    done_today: i64,
 }
 
 impl Default for MyApp {
     fn default() -> Self {
+        let mut conn = query::establish_connection();
+        let done_today = query::get_problems_done_today(&mut conn).unwrap_or(0);
         Self {
             screen: Screen::Home,
             title: String::new(),
             url: String::new(),
             difficulty: 1,
-            conn: query::establish_connection(),
+            conn,
             best: None,
+            done_today,
         }
     }
 }
 
 impl eframe::App for MyApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Title(
+            format!("Daily Neetcode! {}/6", self.done_today)
+        ));
         egui::CentralPanel::default().show(ui, |ui| match &self.screen {
             Screen::Home => {
                 if ui.button("Add Problem").clicked() {
@@ -81,8 +88,8 @@ impl eframe::App for MyApp {
                         self.title = String::new();
                         self.url = String::new();
                         self.difficulty =  1;
-
                     }
+                    self.done_today = query::get_problems_done_today(&mut self.conn).unwrap_or(0);
                 }
             }
             Screen::Get => {
@@ -106,6 +113,8 @@ impl eframe::App for MyApp {
                     ui.add(egui::Slider::new(&mut self.difficulty, 1..=4).text("Difficulty"));
                     if ui.button("Save").clicked(){
                         let _ = query::update_completed_problem(*id, self.difficulty, &mut self.conn);
+                        self.done_today = query::get_problems_done_today(&mut self.conn).unwrap_or(0);
+                        self.best = None;
                     }
                 }
 

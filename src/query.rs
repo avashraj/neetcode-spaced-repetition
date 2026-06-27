@@ -48,7 +48,7 @@ pub fn find_best_problem(
 pub fn get_problems_done_today(conn: &mut SqliteConnection) -> Result<i64, diesel::result::Error> {
     let today: String = chrono::Utc::now().date_naive().to_string();
     let amount: i64 = problems
-        .filter(updated_at.like(format!("{}",today)))
+        .filter(updated_at.like(format!("{}%",today)))
         .count()
         .get_result(conn)?;
     Ok(amount)
