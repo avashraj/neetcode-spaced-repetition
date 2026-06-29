@@ -3,6 +3,7 @@ mod schema;
 
 use diesel::prelude::*;
 use eframe::egui;
+use egui::OpenUrl;
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
@@ -109,7 +110,10 @@ impl eframe::App for MyApp {
 
                 if let Some((id, title, url, _difficulty)) = &self.best{
                     ui.label(format!("Title: {}", &title));
-                    ui.label(format!("Url: {}", &url));
+                    let open = OpenUrl {url: url.clone(), new_tab: true};
+                    if ui.button("Open").clicked() {
+                        ui.open_url(open);
+                    }
                     ui.add(egui::Slider::new(&mut self.difficulty, 1..=4).text("Difficulty"));
                     if ui.button("Save").clicked(){
                         let _ = query::update_completed_problem(*id, self.difficulty, &mut self.conn);
