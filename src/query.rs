@@ -35,8 +35,10 @@ pub fn insert_new_problem(
 pub fn find_best_problem(
     conn: &mut SqliteConnection,
 ) -> Result<Vec<(i32, String, String, i32)>, diesel::result::Error> {
+    let today: String = chrono::Utc::now().date_naive().to_string();
     let problem = problems
         .select((id, title, url, difficulty))
+        .filter(updated_at.not_like(format!("{}%", today)))
         .order((difficulty.desc(), updated_at.asc()))
         .limit(1)
         .load::<(i32, String, String, i32)>(conn);

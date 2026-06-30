@@ -7,7 +7,7 @@ use egui::OpenUrl;
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([400.0, 400.0]),
+        viewport: egui::ViewportBuilder::default().with_inner_size([290.0, 200.0]),
         ..Default::default()
     };
     eframe::run_native(
